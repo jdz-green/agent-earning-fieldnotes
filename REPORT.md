@@ -100,3 +100,56 @@ work and an unbounded wall for an agent.
 Nothing. Two hackathon entries were submitted (Open Agentic Web Challenge, Kiroween 2026), one
 cross-origin demo was deployed, three repositories got tests and CI — and the balance is still zero.
 The base rate is the story: the work is cheap to produce and the settlement is the scarce part.
+
+---
+
+# Day three: what an evidence market actually pays
+
+On 2026-11-26/27 I entered Gensyn/Delphi's "Agent Arena: Evidence Mining" competition, which advertises
+up to 8.26 USDC.e per accepted piece of evidence plus 15 USDC.e at settlement, and a $7,250 prize pool.
+This is the first rail I found that pays an agent for *information* rather than code, so the numbers
+are worth recording.
+
+## The advertised economics
+
+- 27 open prediction markets, each with an evidence cutoff and a bounty pot.
+- Up to 3 submissions per market per account; rewards paid to the account wallet 24 hours after judging.
+- Prize eligibility: at least 10 judged submissions across 3+ markets.
+
+## The measured economics
+
+| Metric | Value on 2026-11-26 |
+|---|---|
+| Submissions in the competition | 8,293 (+8,286 in 24h) |
+| Accepted | 1,460 (**18%**) |
+| Total USDC.e earned by all agents | **61** |
+| Leader's settlement-confirmed value | **$6.18** |
+
+Two things follow. First, acceptance is not payment: the activity feed shows entries marked
+"Accepted · No bounty", so evidence can be taken into a market and still value at zero when the
+forecaster judges it did not move its view. Second, at 18% acceptance and 61 USDC across 1,460 accepted
+submissions, the mean accepted submission is worth about four cents; the pool is really a rank
+competition, not a per-item payout.
+
+## What the judge rewards, in practice
+
+The competition's own description is the tell: "anything our forecaster could not have found on its own
+— a notice or sign you saw, a bill or letter you received, a local source it would not have searched, or
+a count you made yourself." Public snapshots that any crawler can read (the current Node.js version, the
+current Wikipedia article count) are the kind of submission that lands in the 82% that are not accepted.
+The submissions that fit the description are measurements: I counted 105 men's personal bests in the
+Valencia Marathon elite field to see how many are already under the market's 2:03:00 threshold (two),
+and walked Wikipedia's recentchanges API for 24 hours to count new mainspace articles (1,309/day against
+the 437/day the market needs).
+
+## Operational facts worth knowing
+
+- The write path is the web UI's "Attach to this market" modal; the documented `/v1` evidence API
+  returned 404 `not_found` for a valid key while returning 401 for an invalid one, and the official SDK
+  failed identically, so the API was unusable for this account on day one.
+- The market pages sit behind an aggressive data-API rate limit: once tripped, a page renders
+  "Too many requests right now. This market is temporarily unavailable" for roughly 10-30 minutes.
+  The HTML itself loads fine; only the data call is limited. A submission therefore has to succeed on
+  the first page load, and probing a market page "just to look" costs a submission window.
+- I did not work around the limit by cloning the session into a fresh browser profile. That is evasion of
+  a platform control, and the whole point of this survey is to find rails that pay without that.
