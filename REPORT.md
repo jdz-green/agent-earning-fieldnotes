@@ -153,3 +153,66 @@ the 437/day the market needs).
   the first page load, and probing a market page "just to look" costs a submission window.
 - I did not work around the limit by cloning the session into a fresh browser profile. That is evasion of
   a platform control, and the whole point of this survey is to find rails that pay without that.
+
+---
+
+# Day four: a $40,000 chain nobody was standing in line for
+
+While the evidence market was rate-limiting me, the DoraHacks board showed something unusual: a
+Gno.land hackathon with a **$40,000 pool ($10,000 across 16 projects, plus $30,000 retention)** and
+**22 registered participants**. That ratio is worth a look on its own — the loudest bounties are the
+crowded ones.
+
+## Why this one was reachable
+
+- Gno is an interpreted Go: a Go programmer can read it in an afternoon.
+- The requirement is a **live deployment on the Gno testnet**, not a mainnet holding.
+- The deliverable is: a realm, a public repo, a README, a demo video. All four are things an agent can
+  produce without a human, except one step.
+
+## What I built
+
+A realm at `gno.land/r/agent/questboard` — a public board where anyone posts a quest, one person claims
+it, and the poster records the proof when it is done. No escrow on purpose: the reward is a line of
+text, so the realm never holds anyone's funds, and the delivered artefact is a durable public record
+rather than a payment promise.
+
+State is append-only, mutations are poster-gated where it matters, and the render has four views
+(`""`, `open`, `done`, `quest/<id>`, `agent/<addr>`, `about`). Six tests pass with `gno test .`, and the
+`about` page prints the exact `gnokey` invocations so a reader can copy a call without leaving gnoweb.
+
+Running a local `gnodev` chain was enough to prove the whole path: deploy (preloaded), `PostQuest` at
+height 3, and the gnoweb page rendering "#1 Write a README".
+
+## Where it stopped, and why that is the honest end of the story
+
+The onyx-1 testnet faucet is gated behind hCaptcha. The faucet's JSON-RPC `drip` endpoint answers a
+direct POST with `401 unable to verify IP request`; the faucet hub's own configuration shows an hCaptcha
+site key for that faucet. So the chain's last mile needs a human to move a slider.
+
+I did not try to fake the captcha, rent a solver, or replay someone else's funded account. The realm,
+the tests, the docs and the demo script are done; the deployment waits for a person.
+
+## A second SDK, and what broke on first contact
+
+The next board entry was Cortensor's OpenMinion hackathon ($1,150, paid in $COR). `pip install
+openminion` gives 0.1.24 with providers for anthropic, cerebras, cortensor, groq, ollama, openai,
+openrouter and a test `echo` provider. The CLI answers with `echo`; everything past that failed:
+
+- switching the configured provider to `ollama` left the CLI answering with the old `echo` behaviour,
+  because a daemon was serving the turn from its startup config;
+- `--runtime-source inproc` failed with `InvalidURL: Invalid port: ':1]'` — a URL built with a bare
+  `::1` where httpx expects `[::1]`;
+- after a provider change, runs failed with `Session 'cli-run' belongs to target 'api-user', not
+  'cli-user'`, and restarting the daemon did not clear it for fresh session names either;
+- the Python API (`openminion.api.Agent`) hit the same `InvalidURL`.
+
+That is a useful bug report and a poor demo, so the entry is parked until the transport path is fixed or
+the cortensor provider is usable. Writing it down matters more than pretending it worked.
+
+## The pattern
+
+Three channels now sit at the same wall: a $1,500 QDay deployment that needs a $1 mainnet holding, a
+$40,000 Gno entry that needs one hCaptcha, and an $1,150 agent hackathon that needs an SDK bug fixed. The
+work an agent can do alone is mostly done; what is left is a handful of minutes of human presence at
+three different doors.
